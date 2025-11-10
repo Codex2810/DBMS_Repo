@@ -1,0 +1,124 @@
+SQL -- Create the database 
+CREATE DATABASE HotelDB; 
+USE HotelDB; 
+ -- Create Room Table 
+CREATE TABLE Room ( 
+    Room_ID INT PRIMARY KEY AUTO_INCREMENT, 
+    Room_No VARCHAR(10) UNIQUE NOT NULL, 
+    Room_Type VARCHAR(50) NOT NULL, 
+    Rate DECIMAL(10, 2) NOT NULL, 
+    Status VARCHAR(15) NOT NULL DEFAULT 'Available' 
+        CHECK(Status IN ('Available', 'Booked', 'Maintenance')) 
+); 
+ -- Create Customer Table 
+CREATE TABLE Customer ( 
+    Customer_ID INT PRIMARY KEY AUTO_INCREMENT, 
+    Customer_Name VARCHAR(100) NOT NULL, 
+    Email VARCHAR(100) UNIQUE, 
+    Contact_No VARCHAR(15) UNIQUE NOT NULL 
+); 
+ -- Create Staff Table 
+CREATE TABLE Staff ( 
+    Staff_ID INT PRIMARY KEY AUTO_INCREMENT, 
+    Staff_Name VARCHAR(100) NOT NULL, 
+    Role VARCHAR(50) NOT NULL CHECK(Role IN ('Manager', 
+'Receptionist')) 
+); 
+-- Create Booking Table 
+CREATE TABLE Booking ( 
+    Booking_ID INT PRIMARY KEY AUTO_INCREMENT, 
+    Customer_ID INT, 
+    Room_ID INT, 
+    Staff_ID INT, 
+    CheckIn_Date DATE NOT NULL, 
+    CheckOut_Date DATE NOT NULL, 
+    Booking_Status VARCHAR(20) DEFAULT 'Confirmed', 
+    FOREIGN KEY (Customer_ID) REFERENCES 
+Customer(Customer_ID), 
+    FOREIGN KEY (Room_ID) REFERENCES Room(Room_ID), 
+    FOREIGN KEY (Staff_ID) REFERENCES Staff(Staff_ID), 
+    CHECK (CheckOut_Date > CheckIn_Date) 
+); 
+ -- Create Payment Table 
+CREATE TABLE Payment ( 
+    Payment_ID INT PRIMARY KEY AUTO_INCREMENT, 
+    Booking_ID INT, 
+    Amount DECIMAL(10, 2) NOT NULL, 
+    Payment_Date DATETIME DEFAULT CURRENT_TIMESTAMP, 
+    Payment_Mode VARCHAR(20) CHECK(Payment_Mode IN ('Cash', 
+'Card', 'Online')), 
+    FOREIGN KEY (Booking_ID) REFERENCES 
+Booking(Booking_ID) 
+); 
+ -- (Tables for Service and Booking_Service would follow a similar 
+structure)
+QL -- Insert Rooms [cite: 181] 
+INSERT INTO Room (Room_No, Room_Type, Rate, Status) VALUES 
+('101', 'Standard', 2500.00, 'Available'), 
+('102', 'Deluxe', 4500.00, 'Available'), 
+('201', 'Suite', 8000.00, 'Booked'); 
+ -- Insert Customers [cite: 192] 
+INSERT INTO Customer (Customer_Name, Email, Contact_No) 
+VALUES 
+('Ravi Kumar', 'ravi@example.com', '9876543210'), 
+('Priya Sharma', 'priya@example.com', '8877665544'); 
+ -- Insert Staff 
+INSERT INTO Staff (Staff_Name, Role) VALUES 
+('Anand', 'Receptionist'), 
+('Sunita', 'Manager'); 
+ -- Insert a Booking [cite: 282, 288] 
+INSERT INTO Booking (Customer_ID, Room_ID, Staff_ID, 
+CheckIn_Date, CheckOut_Date) 
+VALUES (1, 2, 1, '2025-11-10', '2025-11-12'); -- Ravi Kumar books the 
+Deluxe room 
+ 
+INSERT INTO Booking (Customer_ID, Room_ID, Staff_ID, 
+CheckIn_Date, CheckOut_Date) 
+VALUES (2, 1, 1, '2025-11-15', '2025-11-18'); -- Priya Sharma books 
+the Standard room 
+1. List all customers and their booking details (using JOIN)  
+SQL 
+SELECT C.Customer_Name, C.Contact_No, R.Room_No, 
+R.Room_Type, B.CheckIn_Date 
+FROM Booking B 
+JOIN Customer C ON B.Customer_ID = C.Customer_ID 
+JOIN Room R ON B.Room_ID = R.Room_ID; 
+ 
+2. Show total rooms booked per room type (using GROUP 
+BY)  
+SQL 
+SELECT R.Room_Type, COUNT(B.Booking_ID) AS 
+Total_Bookings 
+FROM Booking B 
+JOIN Room R ON B.Room_ID = R.Room_ID 
+WHERE B.Booking_Status = 'Confirmed' 
+GROUP BY R.Room_Type; 
+ 
+ 
+3. Show room types that have generated revenue (using 
+HAVING) 
+SQL 
+SELECT R.Room_Type, SUM(P.Amount) AS 
+Total_Revenue 
+FROM Payment P 
+JOIN Booking B ON P.Booking_ID = B.Booking_ID 
+JOIN Room R ON B.Room_ID = R.Room_ID 
+GROUP BY R.Room_Type 
+HAVING Total_Revenue > 0; 
+ 
+4. Create a View for receptionists 
+SQL 
+CREATE VIEW v_Booking_Details AS 
+SELECT 
+    B.Booking_ID, 
+    C.Customer_Name, 
+    R.Room_No, 
+    B.CheckIn_Date, 
+    B.CheckOut_Date, 
+    B.Booking_Status 
+FROM Booking B 
+JOIN Customer C ON B.Customer_ID = C.Customer_ID 
+JOIN Room R ON B.Room_ID = R.Room_ID; 
+ -- Query the view 
+SELECT * FROM v_Booking_Details WHERE 
+Booking_Status = 'Confirmed';
